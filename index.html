@@ -319,11 +319,12 @@
 
     .hint-instruction {
       margin-top: 12px;
-      font-size: 0.88rem;
-      color: rgba(255, 248, 231, 0.75);
+      font-size: 0.9rem;
+      color: rgba(255, 248, 231, 0.85);
+      font-weight: 500;
     }
 
-    /* Grade de participantes (centraliza 3+2 em retrato e 5 em paisagem) */
+    /* Grade de participantes */
     .cards-grid {
       width: 100%;
       display: flex;
@@ -358,6 +359,12 @@
       opacity: 0.58;
       filter: grayscale(1);
       border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Destaque idêntico para os 2 finalistas na Rodada 4 */
+    .card.final-choice {
+      border: 2px solid var(--gold-light);
+      box-shadow: 0 0 26px rgba(246, 226, 122, 0.32);
     }
 
     .card.finalist {
@@ -510,6 +517,15 @@
       to { transform: scale(1); opacity: 1; }
     }
 
+    @keyframes switchPulse {
+      0% { transform: scale(0.95); opacity: 0.65; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-box.switch-anim {
+      animation: switchPulse 0.35s ease;
+    }
+
     .modal-box h2 {
       font-family: 'Playfair Display', Georgia, serif;
       font-size: 1.65rem;
@@ -559,7 +575,7 @@
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid rgba(212, 175, 55, 0.35);
-      margin-bottom: 18px;
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -572,6 +588,13 @@
       max-height: 62vh;
       display: block;
       background: #000;
+    }
+
+    .autoplay-note {
+      display: none;
+      font-size: 0.82rem;
+      color: var(--gold-light);
+      margin-bottom: 12px;
     }
 
     .video-fallback {
@@ -635,7 +658,7 @@
     <header>
       <div class="badge-top">🎄 Especial de Natal 2026</div>
       <h1 id="page-title">Quem é o Meu Amigo Secreto?</h1>
-      <p class="subtitle" id="page-subtitle">Leia as dicas, eliminem um por rodada e descubram quem eu tirei!</p>
+      <p class="subtitle" id="page-subtitle">Leia as dicas, eliminem um por rodada e, na final, apostem no verdadeiro!</p>
     </header>
 
     <!-- Tela inicial -->
@@ -643,7 +666,7 @@
       <div class="intro-emoji">🎁</div>
       <p>
         Temos <strong>5 suspeitos</strong> na lista e <strong>4 rodadas de dicas</strong>.
-        A cada pista, escolham quem sai da brincadeira até sobrar apenas o verdadeiro amigo secreto!
+        Nas 3 primeiras rodadas, eliminem quem não parece ser. Na 4ª rodada, escolham quem vocês acham que é o <strong>verdadeiro amigo secreto</strong>!
       </p>
       <button class="btn btn-gold" id="btn-start">✨ Começar o Jogo</button>
     </section>
@@ -667,32 +690,36 @@
     </div>
   </main>
 
-  <!-- Modal de confirmação (evita clique acidental no iPad) -->
+  <!-- Modal de confirmação (ao confirmar, o vídeo já inicia automaticamente) -->
   <div class="modal-backdrop" id="confirm-modal">
     <div class="modal-box">
-      <h2>Eliminar <span id="confirm-name"></span>?</h2>
-      <p>Vamos conferir o vídeo para ver se vocês acertaram ou erraram!</p>
+      <h2 id="confirm-title">Eliminar participante?</h2>
+      <p id="confirm-desc">Ao confirmar, o vídeo já começa automaticamente.</p>
       <div class="modal-actions">
         <button class="btn btn-ghost" id="btn-cancel-confirm">Cancelar</button>
-        <button class="btn btn-crimson" id="btn-accept-confirm">Abrir vídeo 🎬</button>
+        <button class="btn btn-crimson" id="btn-accept-confirm">Confirmar eliminação</button>
       </div>
     </div>
   </div>
 
   <!-- Modal do vídeo -->
   <div class="modal-backdrop" id="video-modal">
-    <div class="modal-box video-modal">
+    <div class="modal-box video-modal" id="video-modal-box">
       <div class="video-badge" id="video-badge">Eliminado</div>
       <h2 id="video-title">Nome</h2>
 
       <div class="video-frame">
-        <video id="reveal-video" controls playsinline preload="metadata"></video>
+        <video id="reveal-video" autoplay controls playsinline preload="auto"></video>
         <div class="video-fallback" id="video-fallback">
           <div class="fallback-quote" id="fallback-quote"></div>
           <div class="fallback-hint">
             Vídeo ainda não encontrado em <code id="fallback-path"></code>
           </div>
         </div>
+      </div>
+
+      <div class="autoplay-note" id="autoplay-note">
+        Toque no botão ▶ do vídeo caso a reprodução não inicie sozinha no Safari.
       </div>
 
       <div class="modal-actions">
@@ -707,14 +734,14 @@
     // =========================================================================
     const CONFIG = {
       titulo: 'Quem é o Meu Amigo Secreto?',
-      subtitulo: 'Leia as dicas, eliminem um por rodada e descubram quem eu tirei!',
+      subtitulo: 'Leia as dicas, eliminem um por rodada e, na final, apostem no verdadeiro!',
 
       // 4 dicas (uma para cada rodada). Troque os textos quando definir as pistas!
       dicas: [
         'Dica 1: [Placeholder — escreva aqui uma dica bem leve/engraçada para começar]',
         'Dica 2: [Placeholder — escreva aqui uma dica um pouco mais específica]',
         'Dica 3: [Placeholder — escreva aqui uma dica que já estreita bem as opções]',
-        'Dica 4: [Placeholder — escreva aqui a última dica antes da revelação final!]'
+        'Dica 4: [Placeholder — escreva aqui a última dica para escolherem o verdadeiro!]'
       ],
 
       // Participantes (use nomes de arquivos em minúsculo, sem espaços ou acentos)
@@ -766,11 +793,12 @@
     // LÓGICA DO JOGO
     // =========================================================================
     let eliminatedIds = new Set();
-    let currentRound = 1;       // 1..4 ou 5 (fase final)
-    let hintRevealed = true;    // true mostra a dica atual; false mostra o botão "Revelar dica"
-    let gameRevealed = false;   // true após tocar o vídeo do vencedor
+    let currentRound = 1;       // 1..4 ou 5 (após revelação)
+    let hintRevealed = true;    // true mostra a dica atual; false mostra o botão "Mostrar Dica"
+    let gameRevealed = false;   // true após revelar o vídeo da Carol
     let pendingPerson = null;
     let activeVideoPerson = null;
+    let videoQueue = [];        // fila usada na Rodada 4: [não vencedor, vencedor]
 
     const introSection = document.getElementById('intro-section');
     const gameSection = document.getElementById('game-section');
@@ -783,11 +811,16 @@
     const btnRestart = document.getElementById('btn-restart');
 
     const confirmModal = document.getElementById('confirm-modal');
-    const confirmName = document.getElementById('confirm-name');
+    const confirmTitle = document.getElementById('confirm-title');
+    const confirmDesc = document.getElementById('confirm-desc');
+    const btnAcceptConfirm = document.getElementById('btn-accept-confirm');
+
     const videoModal = document.getElementById('video-modal');
+    const videoModalBox = document.getElementById('video-modal-box');
     const videoBadge = document.getElementById('video-badge');
     const videoTitle = document.getElementById('video-title');
     const revealVideo = document.getElementById('reveal-video');
+    const autoplayNote = document.getElementById('autoplay-note');
     const videoFallback = document.getElementById('video-fallback');
     const fallbackQuote = document.getElementById('fallback-quote');
     const fallbackPath = document.getElementById('fallback-path');
@@ -830,9 +863,9 @@
       for (let r = 1; r <= 4; r++) {
         const pill = document.createElement('span');
         pill.className = 'round-pill';
-        if (r < currentRound || eliminatedIds.size >= 4) pill.classList.add('done');
+        if (gameRevealed || r < currentRound) pill.classList.add('done');
         else if (r === currentRound) pill.classList.add('current');
-        pill.textContent = `Rodada ${r}`;
+        pill.textContent = r === 4 ? 'Rodada 4 (Final)' : `Rodada ${r}`;
         roundTracker.appendChild(pill);
       }
 
@@ -843,31 +876,58 @@
         const winner = CONFIG.participantes.find(p => p.ehVencedor);
         hintLabel.textContent = '🎉 Revelação Completa! 🎉';
         hintText.textContent = `Meu amigo secreto é: ${winner.nome}! Feliz Natal!`;
-        hintInstruction.textContent = 'Clique no card para rever o vídeo quantas vezes quiser.';
+        hintInstruction.textContent = 'Toque no card dela para rever o vídeo quantas vezes quiser.';
 
         const replayBtn = document.createElement('button');
         replayBtn.className = 'btn btn-gold';
         replayBtn.textContent = '▶ Rever vídeo final';
-        replayBtn.onclick = () => openVideoModal(winner);
+        replayBtn.onclick = () => {
+          videoQueue = [winner];
+          playNextInQueue();
+        };
         hintAction.appendChild(replayBtn);
         return;
       }
 
       if (remaining.length === 1) {
         hintLabel.textContent = '✨ Grande Final ✨';
-        hintText.textContent = `Só restou 1 pessoa... Chegou a hora de revelar!`;
+        hintText.textContent = 'Só restou 1 pessoa... Chegou a hora de revelar!';
         hintInstruction.textContent = '';
 
         const finalBtn = document.createElement('button');
         finalBtn.className = 'btn btn-gold';
         finalBtn.textContent = '🎁 Revelar Amigo Secreto!';
-        finalBtn.onclick = () => openVideoModal(remaining[0]);
+        finalBtn.onclick = () => {
+          videoQueue = [remaining[0]];
+          playNextInQueue();
+        };
         hintAction.appendChild(finalBtn);
         return;
       }
 
-      hintLabel.textContent = `Dica ${currentRound} de 4`;
+      // Rodada 4: restam 2 opções -> escolher quem acha que é o VERDADEIRO
+      if (remaining.length === 2) {
+        hintLabel.textContent = '✨ Rodada 4 de 4 — Escolha Final! ✨';
+        if (hintRevealed) {
+          hintText.textContent = CONFIG.dicas[3];
+          hintInstruction.textContent = 'Toquem em quem vocês acham que é o VERDADEIRO amigo secreto!';
+        } else {
+          hintText.textContent = 'Preparados para a última pista e a grande escolha?';
+          hintInstruction.textContent = '';
+          const revealHintBtn = document.createElement('button');
+          revealHintBtn.className = 'btn btn-gold';
+          revealHintBtn.textContent = '🔓 Mostrar Dica 4';
+          revealHintBtn.onclick = () => {
+            hintRevealed = true;
+            renderRoundPanel();
+          };
+          hintAction.appendChild(revealHintBtn);
+        }
+        return;
+      }
 
+      // Rodadas 1 a 3: eliminar um por rodada
+      hintLabel.textContent = `Dica ${currentRound} de 4`;
       if (hintRevealed) {
         hintText.textContent = CONFIG.dicas[currentRound - 1];
         hintInstruction.textContent = 'Toquem na pessoa que o grupo quer eliminar nesta rodada.';
@@ -888,16 +948,19 @@
     function renderCards() {
       cardsGrid.innerHTML = '';
       const remaining = getRemaining();
-      const isFinalStage = remaining.length === 1;
+      const isFinalRound = !gameRevealed && remaining.length === 2;
+      const isSingleLeft = !gameRevealed && remaining.length === 1;
 
       CONFIG.participantes.forEach(person => {
         const isEliminated = eliminatedIds.has(person.id);
-        const isFinalist = isFinalStage && !isEliminated;
+        const isFinalChoice = isFinalRound && !isEliminated;
+        const isFinalist = (isSingleLeft && !isEliminated) || (gameRevealed && person.ehVencedor);
 
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'card';
         if (isEliminated) card.classList.add('eliminated');
+        if (isFinalChoice) card.classList.add('final-choice');
         if (isFinalist) card.classList.add('finalist');
         card.setAttribute('aria-disabled', isEliminated ? 'true' : 'false');
 
@@ -936,19 +999,32 @@
         const statusEl = document.createElement('div');
         statusEl.className = 'card-status';
         if (gameRevealed && person.ehVencedor) statusEl.textContent = '🎁 Amigo Secreto!';
-        else if (isFinalist) statusEl.textContent = 'Toque para revelar';
+        else if (isSingleLeft && !isEliminated) statusEl.textContent = 'Toque para revelar';
+        else if (isFinalChoice) statusEl.textContent = 'Palpite final';
         else if (isEliminated) statusEl.textContent = 'Não era dessa vez';
         else statusEl.textContent = 'Suspeito(a)';
         card.appendChild(statusEl);
 
         card.addEventListener('click', () => {
           if (isEliminated) return;
-          if (isFinalist || gameRevealed) {
-            openVideoModal(person);
+          if (isSingleLeft || gameRevealed) {
+            videoQueue = [person];
+            playNextInQueue();
             return;
           }
+
           pendingPerson = person;
-          confirmName.textContent = person.nome;
+          if (isFinalRound) {
+            confirmTitle.textContent = `Palpite final: ${person.nome}?`;
+            confirmDesc.textContent = 'Ao confirmar, vamos revelar quem é o verdadeiro amigo secreto!';
+            btnAcceptConfirm.textContent = 'Confirmar palpite 🎁';
+            btnAcceptConfirm.className = 'btn btn-gold';
+          } else {
+            confirmTitle.textContent = `Eliminar ${person.nome}?`;
+            confirmDesc.textContent = 'Ao confirmar, o vídeo já começa na hora.';
+            btnAcceptConfirm.textContent = 'Confirmar eliminação';
+            btnAcceptConfirm.className = 'btn btn-crimson';
+          }
           confirmModal.classList.add('open');
         });
 
@@ -956,32 +1032,47 @@
       });
     }
 
-    function openVideoModal(person) {
-      activeVideoPerson = person;
-      const isWinner = person.ehVencedor;
+    function playNextInQueue() {
+      if (videoQueue.length === 0) return;
+
+      activeVideoPerson = videoQueue.shift();
+      const isWinner = activeVideoPerson.ehVencedor;
+      const hasNext = videoQueue.length > 0;
+
+      // Efeito suave quando troca direto de um vídeo para o próximo
+      if (videoModal.classList.contains('open')) {
+        videoModalBox.classList.remove('switch-anim');
+        void videoModalBox.offsetWidth;
+        videoModalBox.classList.add('switch-anim');
+      }
 
       videoBadge.textContent = isWinner ? '🎉 Amigo Secreto Revelado!' : '❌ Não é dessa vez';
       videoBadge.className = `video-badge ${isWinner ? 'vencedor' : 'eliminado'}`;
-      videoTitle.textContent = isWinner ? `É a ${person.nome}!` : person.nome;
+      videoTitle.textContent = isWinner ? `É a ${activeVideoPerson.nome}!` : activeVideoPerson.nome;
 
       // Reset do vídeo e fallback
       revealVideo.style.display = 'block';
       videoFallback.style.display = 'none';
-      fallbackQuote.textContent = person.fraseReserva;
-      fallbackPath.textContent = person.video;
+      autoplayNote.style.display = 'none';
+      fallbackQuote.textContent = activeVideoPerson.fraseReserva;
+      fallbackPath.textContent = activeVideoPerson.video;
 
       revealVideo.pause();
-      revealVideo.src = person.video;
+      revealVideo.muted = false;
+      revealVideo.src = activeVideoPerson.video;
       revealVideo.load();
 
       if (isWinner) {
         gameRevealed = true;
         btnVideoNext.textContent = '🎄 Voltar para a tela';
         launchConfetti();
+      } else if (hasNext) {
+        // Texto neutro para não dar spoiler do nome antes da hora
+        btnVideoNext.textContent = '🎁 Ver o verdadeiro! →';
       } else {
-        const willBeFinal = eliminatedIds.size + 1 === 4;
+        const willBeFinal = eliminatedIds.size + 1 === 3;
         btnVideoNext.textContent = willBeFinal
-          ? '✨ Ir para a Revelação Final!'
+          ? '✨ Ir para a Rodada Final!'
           : 'Próxima rodada →';
       }
 
@@ -990,37 +1081,62 @@
       const playPromise = revealVideo.play();
       if (playPromise !== undefined) {
         playPromise.catch(() => {
-          // Caso o navegador exija toque extra, os controles nativos ficam disponíveis
+          // Só mostra o aviso se o arquivo existir e o Safari bloquear o autoplay
+          if (videoFallback.style.display === 'none') {
+            autoplayNote.style.display = 'block';
+          }
         });
       }
     }
 
-    revealVideo.addEventListener('error', () => {
-      if (!videoModal.classList.contains('open') || !revealVideo.getAttribute('src')) return;
-      revealVideo.style.display = 'none';
-      videoFallback.style.display = 'flex';
-    });
+    function advanceVideo() {
+      if (activeVideoPerson && !activeVideoPerson.ehVencedor && !eliminatedIds.has(activeVideoPerson.id)) {
+        eliminatedIds.add(activeVideoPerson.id);
+      }
 
-    function closeVideoModal() {
+      // Na Rodada 4, logo após o vídeo de quem não é, já entra o vídeo da Carol
+      if (videoQueue.length > 0) {
+        playNextInQueue();
+        return;
+      }
+
       revealVideo.pause();
       revealVideo.removeAttribute('src');
       revealVideo.load();
+      autoplayNote.style.display = 'none';
       videoModal.classList.remove('open');
 
-      if (activeVideoPerson && !activeVideoPerson.ehVencedor && !eliminatedIds.has(activeVideoPerson.id)) {
-        eliminatedIds.add(activeVideoPerson.id);
-        if (eliminatedIds.size < 4) {
-          currentRound = eliminatedIds.size + 1;
-          hintRevealed = false;
-        } else {
-          currentRound = 5;
-        }
+      if (gameRevealed) {
+        currentRound = 5;
+      } else if (eliminatedIds.size < 4) {
+        currentRound = eliminatedIds.size + 1;
+        hintRevealed = false;
+      } else {
+        currentRound = 5;
       }
 
       activeVideoPerson = null;
       renderRoundPanel();
       renderCards();
     }
+
+    // Na sequência da Rodada 4, quando o 1º vídeo termina, já puxa o vídeo da Carol sozinho
+    revealVideo.addEventListener('ended', () => {
+      if (videoQueue.length > 0) {
+        advanceVideo();
+      }
+    });
+
+    revealVideo.addEventListener('play', () => {
+      autoplayNote.style.display = 'none';
+    });
+
+    revealVideo.addEventListener('error', () => {
+      if (!videoModal.classList.contains('open') || !revealVideo.getAttribute('src')) return;
+      revealVideo.style.display = 'none';
+      autoplayNote.style.display = 'none';
+      videoFallback.style.display = 'flex';
+    });
 
     function resetGame() {
       eliminatedIds = new Set();
@@ -1029,6 +1145,13 @@
       gameRevealed = false;
       pendingPerson = null;
       activeVideoPerson = null;
+      videoQueue = [];
+      revealVideo.pause();
+      revealVideo.removeAttribute('src');
+      revealVideo.load();
+      autoplayNote.style.display = 'none';
+      confirmModal.classList.remove('open');
+      videoModal.classList.remove('open');
       renderRoundPanel();
       renderCards();
     }
@@ -1107,14 +1230,26 @@
       confirmModal.classList.remove('open');
     });
 
-    document.getElementById('btn-accept-confirm').addEventListener('click', () => {
+    btnAcceptConfirm.addEventListener('click', () => {
       const person = pendingPerson;
       pendingPerson = null;
       confirmModal.classList.remove('open');
-      if (person) openVideoModal(person);
+      if (!person) return;
+
+      const remaining = getRemaining();
+      if (!gameRevealed && remaining.length === 2) {
+        // Rodada 4: reproduz primeiro quem não é e logo na sequência a Carol
+        const loser = remaining.find(p => !p.ehVencedor);
+        const winner = remaining.find(p => p.ehVencedor);
+        videoQueue = [loser, winner].filter(Boolean);
+      } else {
+        videoQueue = [person];
+      }
+
+      playNextInQueue();
     });
 
-    btnVideoNext.addEventListener('click', closeVideoModal);
+    btnVideoNext.addEventListener('click', advanceVideo);
 
     btnRestart.addEventListener('click', () => {
       if (confirm('Reiniciar o jogo do zero?')) resetGame();
