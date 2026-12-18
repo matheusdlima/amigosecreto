@@ -1001,9 +1001,8 @@
         if (gameRevealed && person.ehVencedor) statusEl.textContent = '🎁 Amigo Secreto!';
         else if (isSingleLeft && !isEliminated) statusEl.textContent = 'Toque para revelar';
         else if (isFinalChoice) statusEl.textContent = 'Palpite final';
-        else if (isEliminated) statusEl.textContent = 'Não era dessa vez';
-        else statusEl.textContent = 'Suspeito(a)';
-        card.appendChild(statusEl);
+        else if (isEliminated) statusEl.textContent = 'Não foi dessa vez';
+        else statusEl.textContent = person.id !== 'alexandre' ? 'Suspeita' : 'Suspeito';        card.appendChild(statusEl);
 
         card.addEventListener('click', () => {
           if (isEliminated) return;
